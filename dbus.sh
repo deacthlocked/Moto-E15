@@ -359,3 +359,6 @@ if [ -t 0 ] && [ -t 1 ] && [ "${matches_found}" -gt 0 ]; then
 fi
 EOF
 chmod +x scan_pull_request_target.sh
+awk -F',' 'NR==1 || $7=="\"HIGH_FORK_CHECKOUT\"" || $7=="HIGH_FORK_CHECKOUT"' /tmp/pr_target_audit.csv
+jq -c 'select(.risk == "HIGH_FORK_CHECKOUT")' /tmp/pr_target_audit.jsonl | jq -s 'group_by(.repo + "|" + .workflow) | map(last)[]'
+jq -r 'select(.risk=="HIGH_FORK_CHECKOUT") | "\(.org)/\(.repo)\t\(.workflow)"' /tmp/pr_target_audit.jsonl | sort -u | xargs -n2 sh -c 'echo gh issue create --repo "$1" --title "Remediate pull_request_target fork checkout in $2" --body "Flagged as HIGH_FORK_CHECKOUT by scan_pull_request_target.sh"' _
